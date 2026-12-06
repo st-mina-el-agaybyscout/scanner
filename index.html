@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ماسح الحضور</title>
+<style>
+body{font-family:sans-serif;text-align:center;margin:0;padding:12px}
+#reader{width:100%;max-width:400px;margin:auto}
+#msg{font-size:20px;margin:12px;min-height:30px}
+#log{list-style:none;padding:0}
+</style>
+</head>
+<body>
+<h3>ماسح الحضور</h3>
+<div id="reader"></div>
+<div id="msg">وجّه الكاميرا على الكود</div>
+<ul id="log"></ul>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+var APP_URL = "https://script.google.com/macros/s/AKfycbz1A5hs-_NvBoNp7RLNOm44a-fImdHGAkLk-59ntFR6DVfTNtQgRK3u1XrITd2VOeoF/exec";
+var last = "", lastTime = 0;
+
+function onScan(text) {
+  var m = text.match(/id=([^&]+)/);
+  var id = m ? decodeURIComponent(m[1]) : text;
+  var now = Date.now();
+  if (id === last && now - lastTime < 5000) return;
+  last = id; lastTime = now;
+
+  document.getElementById('msg').textContent = 'جاري التسجيل...';
+  fetch(APP_URL + "?id=" + encodeURIComponent(id), {mode: "no-cors"})
+    .then(function() {
+      var t = 'اتبعت: ' + id;
+      document.getElementById('msg').textContent = t;
+      var li = document.createElement('li');
+      li.textContent = t;
+      document.getElementById('log').prepend(li);
+    })
+    .catch(function() {
+      document.getElementById('msg').textContent = 'حصل خطأ، جرب تاني';
+    });
+}
+
+var scanner = new Html5QrcodeScanner("reader", {fps: 10, qrbox: 250}, false);
+scanner.render(onScan);
+</script>
+</body>
+</html>
