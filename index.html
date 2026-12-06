@@ -29,7 +29,7 @@ function onScan(text) {
   last = id; lastTime = now;
 
   document.getElementById('msg').textContent = 'جاري التسجيل...';
-  fetch(APP_URL + "?id=" + encodeURIComponent(id), {mode: "no-cors"})
+  fetch(APP_URL + "?key=scout2026&id=" + encodeURIComponent(id), {mode: "no-cors"})
     .then(function() {
       var t = 'اتبعت: ' + id;
       document.getElementById('msg').textContent = t;
