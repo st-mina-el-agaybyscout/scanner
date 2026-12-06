@@ -41,9 +41,20 @@ function onScan(text) {
       document.getElementById('msg').textContent = 'حصل خطأ، جرب تاني';
     });
 }
+var PASS = "scout2026";
+function startScanner() {
+  var s = new Html5QrcodeScanner("reader", {fps: 10, qrbox: 250}, false);
+  s.render(onScan);
+}
+var entered = prompt("اكتب كلمة السر");
+if (entered === PASS) {
+  startScanner();
+} else {
+  document.getElementById('msg').textContent = 'كلمة السر غلط، اعمل تحديث للصفحة';
+}
 
-var scanner = new Html5QrcodeScanner("reader", {fps: 10, qrbox: 250}, false);
-scanner.render(onScan);
+
+
 </script>
 </body>
 </html>
