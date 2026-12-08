@@ -14,12 +14,28 @@ body{font-family:sans-serif;text-align:center;margin:0;padding:12px}
 <body>
 <h3>ماسح الحضور</h3>
 <div id="reader"></div>
-<div id="msg">وجّه الكاميرا على الكود</div>
+<div id="msg">جاري التحميل...</div>
 <ul id="log"></ul>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script>
 var APP_URL = "https://script.google.com/macros/s/AKfycbz1A5hs-_NvBoNp7RLNOm44a-fImdHGAkLk-59ntFR6DVfTNtQgRK3u1XrITd2VOeoF/exec";
 var last = "", lastTime = 0;
+var pass = localStorage.getItem('pass');
+
+function show(t) {
+  document.getElementById('msg').textContent = t;
+}
+
+function send(id) {
+  var url = APP_URL + "?key=" + encodeURIComponent(pass) + "&id=" + encodeURIComponent(id);
+  return fetch(url).then(function(r) { return r.text(); });
+}
+
+function wrongPass() {
+  localStorage.removeItem('pass');
+  alert('كلمة السر غلط');
+  location.reload();
+}
 
 function onScan(text) {
   var m = text.match(/id=([^&]+)/);
@@ -28,33 +44,39 @@ function onScan(text) {
   if (id === last && now - lastTime < 5000) return;
   last = id; lastTime = now;
 
-  document.getElementById('msg').textContent = 'جاري التسجيل...';
-  fetch(APP_URL + "?key=scout2026&id=" + encodeURIComponent(id), {mode: "no-cors"})
-    .then(function() {
-      var t = 'اتبعت: ' + id;
-      document.getElementById('msg').textContent = t;
-      var li = document.createElement('li');
-      li.textContent = t;
-      document.getElementById('log').prepend(li);
-    })
-    .catch(function() {
-      document.getElementById('msg').textContent = 'حصل خطأ، جرب تاني';
-    });
+  show('جاري التسجيل...');
+  send(id).then(function(reply) {
+    if (reply === 'غير مسموح') return wrongPass();
+    show(reply);
+    var li = document.createElement('li');
+    li.textContent = reply;
+    document.getElementById('log').prepend(li);
+  }).catch(function() {
+    last = "";
+    show('حصل خطأ، جرب تاني');
+  });
 }
-var PASS = "scout2026";
+
 function startScanner() {
-  var s = new Html5QrcodeScanner("reader", {fps: 10, qrbox: 250}, false);
-  s.render(onScan);
-}
-var entered = prompt("اكتب كلمة السر");
-if (entered === PASS) {
-  startScanner();
-} else {
-  document.getElementById('msg').textContent = 'كلمة السر غلط، اعمل تحديث للصفحة';
+  show('وجّه الكاميرا على الكود');
+  new Html5QrcodeScanner("reader", {fps: 10, qrbox: 250}, false).render(onScan);
 }
 
+function login() {
+  pass = (prompt("اكتب كلمة السر") || "").trim();
+  if (!pass) { show('اعمل تحديث للصفحة واكتب كلمة السر'); return; }
+  show('جاري التأكد...');
+  send('CHECK').then(function(reply) {
+    if (reply === 'غير مسموح') return wrongPass();
+    if (reply.indexOf('CHECK') === -1) { show('حصل خطأ، حدّث الصفحة'); return; }
+    localStorage.setItem('pass', pass);
+    startScanner();
+  }).catch(function() {
+    show('مفيش اتصال، حدّث الصفحة وجرب تاني');
+  });
+}
 
-
+if (pass) startScanner(); else login();
 </script>
 </body>
 </html>
