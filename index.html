@@ -20,21 +20,45 @@ body{font-family:sans-serif;text-align:center;margin:0;padding:12px}
 <script>
 var APP_URL = "https://script.google.com/macros/s/AKfycbz1A5hs-_NvBoNp7RLNOm44a-fImdHGAkLk-59ntFR6DVfTNtQgRK3u1XrITd2VOeoF/exec";
 var last = "", lastTime = 0;
-var pass = null;
+var pass = localStorage.getItem('pass2');
+
+function getDev() {
+  try {
+    var d = localStorage.getItem('dev');
+    if (!d) {
+      d = (Math.random().toString(36).slice(2, 8) + Date.now().toString(36)).toUpperCase();
+      localStorage.setItem('dev', d);
+    }
+    return d;
+  } catch (e) {
+    return 'NOSTORE' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  }
+}
+var DEV = getDev();
+var INFO = encodeURIComponent(
+  navigator.userAgent.slice(0, 100) + ' | ' + screen.width + 'x' + screen.height + ' | ' + navigator.language
+);
 
 function show(t) {
   document.getElementById('msg').textContent = t;
 }
 
 function send(id) {
-  var url = APP_URL + "?key=" + encodeURIComponent(pass) + "&id=" + encodeURIComponent(id);
+  var url = APP_URL + "?key=" + encodeURIComponent(pass) + "&id=" + encodeURIComponent(id) +
+            "&dev=" + DEV + "&info=" + INFO;
   return fetch(url).then(function(r) { return r.text(); });
 }
 
 function wrongPass() {
-  localStorage.removeItem('pass');
+  localStorage.removeItem('pass2');
   alert('كلمة السر غلط');
   location.reload();
+}
+
+function isLockedReply(reply) {
+  if (String(reply).indexOf('LOCKED:') !== 0) return false;
+  show('الجهاز ده اتقفل. كلم المسؤول وقوله الكود: ' + reply.split(':')[1]);
+  return true;
 }
 
 function onScan(text) {
@@ -46,6 +70,7 @@ function onScan(text) {
 
   show('جاري التسجيل...');
   send(id).then(function(reply) {
+    if (isLockedReply(reply)) return;
     if (reply === 'غير مسموح') return wrongPass();
     show(reply);
     var li = document.createElement('li');
@@ -67,9 +92,10 @@ function login() {
   if (!pass) { show('اعمل تحديث للصفحة واكتب كلمة السر'); return; }
   show('جاري التأكد...');
   send('CHECK').then(function(reply) {
+    if (isLockedReply(reply)) return;
     if (reply === 'غير مسموح') return wrongPass();
     if (reply.indexOf('CHECK') === -1) { show('حصل خطأ، حدّث الصفحة'); return; }
-    localStorage.setItem('pass', pass);
+    localStorage.setItem('pass2', pass);
     startScanner();
   }).catch(function() {
     show('مفيش اتصال، حدّث الصفحة وجرب تاني');
